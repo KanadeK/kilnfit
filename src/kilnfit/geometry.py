@@ -21,8 +21,7 @@ def fits_shelf(kiln: Kiln, piece: Placement) -> bool:
     radius = min(half_width, half_depth) - edge
     if piece.shape == "circle":
         return (
-            piece.x_mm * piece.x_mm + piece.y_mm * piece.y_mm
-            <= (radius - piece.width_mm / 2) ** 2
+            piece.x_mm * piece.x_mm + piece.y_mm * piece.y_mm <= (radius - piece.width_mm / 2) ** 2
         )
     half_piece_width = piece.width_mm / 2
     half_piece_depth = piece.depth_mm / 2
@@ -106,6 +105,19 @@ def _hits_exclusion(piece: Placement, exclusion: Exclusion) -> bool:
     )
 
 
+def is_valid_position(
+    kiln: Kiln,
+    piece: Placement,
+    existing: Sequence[Placement],
+) -> bool:
+    """Check shelf bounds, exclusions, and previously placed footprints."""
+    return (
+        fits_shelf(kiln, piece)
+        and not any(_hits_exclusion(piece, exclusion) for exclusion in kiln.exclusions)
+        and not any(overlaps(piece, placed) for placed in existing)
+    )
+
+
 def find_position(
     kiln: Kiln,
     ware: Ware,
@@ -126,11 +138,6 @@ def find_position(
                     y_mm,
                     rotated=rotated,
                 )
-                if not fits_shelf(kiln, candidate):
-                    continue
-                if any(_hits_exclusion(candidate, exclusion) for exclusion in kiln.exclusions):
-                    continue
-                if any(overlaps(candidate, placed) for placed in existing):
-                    continue
-                return candidate
+                if is_valid_position(kiln, candidate, existing):
+                    return candidate
     return None

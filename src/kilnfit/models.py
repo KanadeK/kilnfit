@@ -77,6 +77,8 @@ class Placement:
     depth_mm: int
     height_mm: int
     clearance_mm: int
+    program: str
+    group: str
     x_mm: int
     y_mm: int
     rotated: bool
@@ -102,6 +104,8 @@ class Placement:
             depth_mm=depth,
             height_mm=ware.height_mm,
             clearance_mm=ware.clearance_mm,
+            program=ware.program,
+            group=ware.group,
             x_mm=x_mm,
             y_mm=y_mm,
             rotated=rotated,

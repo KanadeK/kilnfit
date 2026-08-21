@@ -76,10 +76,7 @@ def test_plan_conserves_units_and_separates_programs() -> None:
     plan = plan_loads(inputs)
 
     placed = [
-        piece.unit_id
-        for load in plan.loads
-        for shelf in load.shelves
-        for piece in shelf.placements
+        piece.unit_id for load in plan.loads for shelf in load.shelves for piece in shelf.placements
     ]
     assert set(placed) == {
         "mug#001",
@@ -93,8 +90,7 @@ def test_plan_conserves_units_and_separates_programs() -> None:
     assert not plan.unplaced
     assert {load.program_id for load in plan.loads} == {"glaze", "bisque"}
     assert all(
-        load_height_mm(inputs.kiln, load.shelves) <= inputs.kiln.height_mm
-        for load in plan.loads
+        load_height_mm(inputs.kiln, load.shelves) <= inputs.kiln.height_mm for load in plan.loads
     )
 
 

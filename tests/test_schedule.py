@@ -90,4 +90,3 @@ def test_schedule_runs_loads_sequentially_and_marks_missed_deadline() -> None:
     assert schedule[0].missed_deadline_units == ("urgent#001",)
     assert schedule[1].starts_at.isoformat() == "2026-09-02T06:00:00-07:00"
     assert schedule[1].cost == Decimal("5.00")
-

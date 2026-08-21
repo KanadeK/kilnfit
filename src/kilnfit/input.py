@@ -187,12 +187,8 @@ def _parse_kiln(path: Path) -> Kiln:
         exclusions.append(
             Exclusion(
                 id=exclusion_id,
-                x_mm=_integer(
-                    _required(data, "x_mm", location), f"{location}.x_mm", minimum=None
-                ),
-                y_mm=_integer(
-                    _required(data, "y_mm", location), f"{location}.y_mm", minimum=None
-                ),
+                x_mm=_integer(_required(data, "x_mm", location), f"{location}.x_mm", minimum=None),
+                y_mm=_integer(_required(data, "y_mm", location), f"{location}.y_mm", minimum=None),
                 width_mm=_integer(
                     _required(data, "width_mm", location), f"{location}.width_mm", minimum=1
                 ),
@@ -214,12 +210,8 @@ def _parse_kiln(path: Path) -> Kiln:
         depth_mm=_integer(_required(kiln, "depth_mm", "kiln"), "kiln.depth_mm", minimum=1),
         height_mm=_integer(_required(kiln, "height_mm", "kiln"), "kiln.height_mm", minimum=1),
         shelf_shape=_shape(_required(shelf, "shape", "shelf"), "shelf.shape"),
-        shelf_width_mm=_integer(
-            _required(shelf, "width_mm", "shelf"), "shelf.width_mm", minimum=1
-        ),
-        shelf_depth_mm=_integer(
-            _required(shelf, "depth_mm", "shelf"), "shelf.depth_mm", minimum=1
-        ),
+        shelf_width_mm=_integer(_required(shelf, "width_mm", "shelf"), "shelf.width_mm", minimum=1),
+        shelf_depth_mm=_integer(_required(shelf, "depth_mm", "shelf"), "shelf.depth_mm", minimum=1),
         shelf_thickness_mm=_integer(
             _required(shelf, "thickness_mm", "shelf"), "shelf.thickness_mm", minimum=1
         ),

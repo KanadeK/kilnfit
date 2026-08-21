@@ -26,11 +26,7 @@ def build_schedule(
         program = programs[load.program_id]
         firing_ends = current + timedelta(hours=float(program.duration_hours))
         ready = firing_ends + timedelta(hours=float(program.cooldown_hours))
-        unit_ids = (
-            piece.unit_id
-            for shelf in load.shelves
-            for piece in shelf.placements
-        )
+        unit_ids = (piece.unit_id for shelf in load.shelves for piece in shelf.placements)
         missed = tuple(
             unit_id
             for unit_id in unit_ids

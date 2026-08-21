@@ -1,0 +1,7 @@
+id,name,quantity,shape,width_mm,depth_mm,height_mm,clearance_mm,program,group,incompatible_groups,can_rotate,priority,due_at
+mug,Community mug,12,circle,95,95,105,10,cone-6-glaze,food-safe,metallic,false,80,2026-09-06T17:00:00-07:00
+bowl,Serving bowl,10,circle,145,145,70,10,cone-6-glaze,food-safe,metallic,false,70,2026-09-08T17:00:00-07:00
+vase,Small vase,4,rectangle,120,100,170,12,cone-6-glaze,food-safe,metallic,true,60,2026-09-10T17:00:00-07:00
+lustre,Lustre test,2,circle,80,80,60,15,cone-6-glaze,metallic,,false,50,2026-09-12T17:00:00-07:00
+tile,Student tile,12,rectangle,100,100,20,5,cone-04-bisque,,,true,40,
+sculpture,Class sculpture,6,rectangle,130,110,160,10,cone-04-bisque,,,true,30,

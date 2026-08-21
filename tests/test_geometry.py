@@ -27,9 +27,7 @@ def make_kiln(*, shape: str = "rectangle", exclusions: tuple[Exclusion, ...] = (
         start_at=datetime.fromisoformat("2026-09-01T08:00:00-07:00"),
         turnaround_hours=Decimal("2"),
         cost_per_kwh=Decimal("0.20"),
-        programs=(
-            Program("glaze", "Glaze", Decimal("8"), Decimal("12"), Decimal("30")),
-        ),
+        programs=(Program("glaze", "Glaze", Decimal("8"), Decimal("12"), Decimal("30")),),
         exclusions=exclusions,
     )
 

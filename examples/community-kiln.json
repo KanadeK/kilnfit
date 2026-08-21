@@ -1,0 +1,52 @@
+{
+  "schema": "kilnfit.input.v1",
+  "kiln": {
+    "id": "community-01",
+    "shape": "circle",
+    "width_mm": 584,
+    "depth_mm": 584,
+    "height_mm": 685
+  },
+  "shelf": {
+    "shape": "circle",
+    "width_mm": 520,
+    "depth_mm": 520,
+    "thickness_mm": 16,
+    "edge_clearance_mm": 12,
+    "vertical_clearance_mm": 12,
+    "base_clearance_mm": 35,
+    "top_clearance_mm": 35,
+    "post_heights_mm": [50, 75, 100, 125, 150, 200],
+    "grid_mm": 5
+  },
+  "schedule": {
+    "start_at": "2026-09-01T08:00:00-07:00",
+    "turnaround_hours": 4,
+    "cost_per_kwh": "0.18"
+  },
+  "programs": [
+    {
+      "id": "cone-6-glaze",
+      "name": "Cone 6 glaze",
+      "duration_hours": 9.5,
+      "cooldown_hours": 14,
+      "energy_kwh": "42.0"
+    },
+    {
+      "id": "cone-04-bisque",
+      "name": "Cone 04 bisque",
+      "duration_hours": 8,
+      "cooldown_hours": 12,
+      "energy_kwh": "36.0"
+    }
+  ],
+  "exclusions": [
+    {
+      "id": "thermocouple-clearance",
+      "x_mm": 0,
+      "y_mm": 230,
+      "width_mm": 80,
+      "depth_mm": 30
+    }
+  ]
+}
