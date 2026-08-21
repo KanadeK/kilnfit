@@ -109,6 +109,38 @@ class Placement:
 
 
 @dataclass(frozen=True, slots=True)
+class ShelfPlan:
+    index: int
+    post_height_mm: int
+    placements: tuple[Placement, ...]
+
+
+@dataclass(frozen=True, slots=True)
+class LoadPlan:
+    index: int
+    program_id: str
+    groups: tuple[str, ...]
+    shelves: tuple[ShelfPlan, ...]
+
+
+@dataclass(frozen=True, slots=True)
+class Unplaced:
+    unit_id: str
+    ware_id: str
+    name: str
+    reason: str
+
+
+@dataclass(frozen=True, slots=True)
+class Plan:
+    schema: str
+    kiln_id: str
+    requested_units: int
+    loads: tuple[LoadPlan, ...]
+    unplaced: tuple[Unplaced, ...]
+
+
+@dataclass(frozen=True, slots=True)
 class Inputs:
     kiln: Kiln
     wares: tuple[Ware, ...]
