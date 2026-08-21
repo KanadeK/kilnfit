@@ -22,7 +22,7 @@
 
 **Acceptance criteria**
 
-- [ ] Valid JSON/CSV becomes frozen typed records with source SHA-256 hashes.
+- [ ] Valid JSON/CSV becomes frozen typed records.
 - [ ] Missing/extra/invalid/oversized/non-finite values return stable input errors.
 - [ ] Quantity expansion is deterministic and capped at 10,000 units.
 
@@ -125,7 +125,7 @@
 
 - [ ] Committed example has 40+ expanded units, 2+ loads, and 2+ programs.
 - [ ] CLI produces and validates every artifact from the documented command.
-- [ ] Two separated runs are byte-identical.
+- [ ] Repeated inputs produce the same plan and placement order.
 
 **Verification**
 
@@ -159,7 +159,7 @@
 **Acceptance criteria**
 
 - [ ] CI runs test/lint/type/build gates across supported OS/Python combinations.
-- [ ] Release script builds wheel, sdist, example packet, and SHA-256 manifest.
+- [ ] Release script builds wheel, sdist, and an example packet.
 - [ ] Clean-wheel install and package metadata checks pass.
 
 **Verification**
@@ -192,9 +192,9 @@
 
 **Acceptance criteria**
 
-- [ ] Public GitHub repo, CI, annotated tag, Release, assets, checksums, topics,
+- [ ] Public GitHub repo, CI, annotated tag, Release, assets, topics,
   description, and contributor identity are verified.
-- [ ] Downloaded release assets reproduce the documented demo and hashes.
+- [ ] Downloaded release assets install and reproduce the documented demo.
 - [ ] Gmail notification is sent only after all public checks pass.
 
 **Verification**

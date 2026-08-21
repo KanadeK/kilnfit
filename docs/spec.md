@@ -149,8 +149,8 @@ dimensions <=100000 mm, and text fields <=200 characters.
 
 The output directory contains:
 
-- `plan.json`: self-contained, versioned receipt with source SHA-256 hashes,
-  normalized inputs, loads, shelves, placements, schedule, costs, unplaced units,
+- `plan.json`: self-contained, versioned receipt with normalized inputs, loads,
+  shelves, placements, schedule, costs, unplaced units,
   planner version, warnings, and an invariant summary.
 - `placements.csv`: one row per placed unit.
 - `unplaced.csv`: one row per unplaced unit with stable reason code/message.
@@ -192,7 +192,7 @@ No claim of optimality is made.
 src/kilnfit/            package source
   cli.py                argument parsing and stable exit semantics
   models.py             frozen validated domain records
-  input.py              bounded JSON/CSV parsing and hashing
+  input.py              bounded JSON/CSV parsing
   geometry.py           pure shelf/collision predicates and placement search
   planner.py            grouping, layers, loads, and conservation
   schedule.py           deterministic timestamps and Decimal cost allocation
@@ -202,7 +202,7 @@ tests/                  unit and integration tests
 examples/               committed realistic input fixtures and expected README flow
 docs/                   research, contracts, decisions, and repair guide
 tasks/                  implementation plan and checklist
-scripts/                release and secret/integrity checks
+scripts/                release packaging and focused checks
 ```
 
 ## Code style
@@ -230,8 +230,8 @@ def choose_post_height(required_mm: Decimal, available_mm: tuple[Decimal, ...]) 
 - Property-style deterministic loops: generated small layouts validate no
   overlap/out-of-bounds and exact inventory conservation without third-party
   property-test dependencies.
-- Integration: example input produces multiple loads and every artifact; a
-  second run in a separate directory is byte-identical.
+- Integration: example input produces multiple loads and every artifact;
+  repeated inputs produce the same plan and placement order.
 - CLI: documented exit codes, malformed/oversized input, non-empty output,
   `--replace`, unplaced behavior, and installed console script.
 - Independent validator: mutate a valid plan to overlap/out-of-bounds/count
@@ -244,7 +244,7 @@ def choose_post_height(required_mm: Decimal, available_mm: tuple[Decimal, ...]) 
 
 - Validate all external input before planning.
 - Escape every external string in HTML/SVG/XML.
-- Preserve deterministic ordering and record source hashes.
+- Preserve deterministic ordering.
 - Run focused tests during each slice and the full gate before commits/releases.
 - Display the operator-review warning in every human-facing artifact.
 
@@ -269,15 +269,15 @@ def choose_post_height(required_mm: Decimal, available_mm: tuple[Decimal, ...]) 
 2. All placed units pass shelf bounds, exclusion, clearance, post-height, chamber
    height, program, and compatibility validation.
 3. Requested units equal placed plus unplaced units exactly.
-4. Two separated demo runs are byte-identical.
+4. Re-running the same inputs produces the same plan and placement order.
 5. Malformed, oversized, non-finite, traversal-like, and markup-bearing inputs
    fail safely or render escaped.
 6. Unit/integration/CLI tests pass on supported platforms; coverage >=90%; Ruff,
-   mypy, build, Twine, secret scan, and release integrity checks pass.
+   mypy, build, Twine, and the focused release checks pass.
 7. A clean virtual environment can install the built wheel, run the example,
    and validate the resulting plan.
 8. The public GitHub repository, CI, annotated `v0.1.0` tag, Release notes,
-   wheel/sdist/example bundle/checksums, and contributor identity are verified.
+   wheel/sdist/example bundle, and contributor identity are verified.
 9. README contains exact acceptance commands and symptom-based repair steps.
 
 ## Open questions

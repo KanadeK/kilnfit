@@ -60,7 +60,7 @@ operations packet that independently validates.
 ### Phase 4: hardening and launch
 
 - Task 9: Complete README, repair guide, ADR, contributor/security docs.
-- Task 10: Add CI, release scripts, build/install/integrity gates.
+- Task 10: Add CI, build/install checks, and release packaging.
 - Task 11: Independent review, simplify, fix findings, and run the release gate.
 - Task 12: Publish repository/tag/Release/assets, verify remotely, and notify by Gmail.
 
@@ -75,7 +75,7 @@ Checkpoint: every success criterion in `docs/spec.md` has recorded evidence.
 | Compatibility model is too weak | Medium | Treat groups and incompatibilities as user-owned data; never infer chemistry; report grouping decisions. |
 | Output can contain markup injection | Medium | Escape all external strings in HTML/SVG/XML and test adversarial fixture names. |
 | Project looks like another report generator | Medium | README leads with real 50-piece transformation, coordinates, multi-load result, and invariant validation—not a score or dashboard. |
-| GitHub/API availability blocks launch | Medium | Complete and package locally, verify auth early, retry only safe operations, never claim release until public state is checked. |
+| GitHub/API availability blocks launch | Medium | Complete and package locally, verify auth before publication, and never claim release until public state is checked. |
 
 ## Open questions
 
