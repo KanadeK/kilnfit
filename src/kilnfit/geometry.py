@@ -20,8 +20,10 @@ def fits_shelf(kiln: Kiln, piece: Placement) -> bool:
 
     radius = min(half_width, half_depth) - edge
     if piece.shape == "circle":
+        available_radius = radius - piece.width_mm / 2
         return (
-            piece.x_mm * piece.x_mm + piece.y_mm * piece.y_mm <= (radius - piece.width_mm / 2) ** 2
+            available_radius >= 0
+            and piece.x_mm * piece.x_mm + piece.y_mm * piece.y_mm <= available_radius**2
         )
     half_piece_width = piece.width_mm / 2
     half_piece_depth = piece.depth_mm / 2

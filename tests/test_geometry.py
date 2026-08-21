@@ -66,6 +66,15 @@ def test_circle_placement_must_stay_inside_round_shelf() -> None:
     assert not fits_shelf(kiln, near_edge)
 
 
+def test_circle_larger_than_round_shelf_never_fits() -> None:
+    kiln = make_kiln(shape="circle")
+    oversized = Placement.from_ware(
+        "piece#001", make_ware(shape="circle", width_mm=140, depth_mm=140), 0, 0
+    )
+
+    assert not fits_shelf(kiln, oversized)
+
+
 def test_rectangles_respect_pairwise_clearance() -> None:
     ware = make_ware(width_mm=40, depth_mm=30)
     first = Placement.from_ware("piece#001", ware, 0, 0)

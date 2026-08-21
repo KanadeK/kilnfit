@@ -6,6 +6,7 @@ import csv
 import json
 from dataclasses import asdict
 from datetime import UTC, datetime
+from decimal import Decimal
 from html import escape
 from pathlib import Path
 from typing import Any
@@ -24,6 +25,13 @@ def plan_document(inputs: Inputs, plan: Plan) -> dict[str, Any]:
     """Return the versioned JSON-compatible receipt."""
     kiln = inputs.kiln
     placed = plan.requested_units - len(plan.unplaced)
+    incompatibilities: dict[str, set[str]] = {}
+    for ware in inputs.wares:
+        if not ware.group:
+            continue
+        incompatibilities.setdefault(ware.group, set()).update(ware.incompatible_groups)
+        for other in ware.incompatible_groups:
+            incompatibilities.setdefault(other, set()).add(ware.group)
     return {
         "schema": plan.schema,
         "planner_version": __version__,
@@ -45,13 +53,31 @@ def plan_document(inputs: Inputs, plan: Plan) -> dict[str, Any]:
             "post_heights_mm": list(kiln.post_heights_mm),
             "grid_mm": kiln.grid_mm,
             "exclusions": [asdict(exclusion) for exclusion in kiln.exclusions],
+            "start_at": kiln.start_at.isoformat(),
+            "turnaround_hours": str(kiln.turnaround_hours),
+            "cost_per_kwh": str(kiln.cost_per_kwh),
+            "programs": [
+                {
+                    "id": program.id,
+                    "name": program.name,
+                    "duration_hours": str(program.duration_hours),
+                    "cooldown_hours": str(program.cooldown_hours),
+                    "energy_kwh": str(program.energy_kwh),
+                }
+                for program in kiln.programs
+            ],
+        },
+        "compatibility": {
+            "incompatible_groups": {
+                group: sorted(others) for group, others in sorted(incompatibilities.items())
+            }
         },
         "summary": {
             "requested_units": plan.requested_units,
             "placed_units": placed,
             "unplaced_units": len(plan.unplaced),
             "loads": len(plan.loads),
-            "estimated_cost": str(sum((entry.cost for entry in plan.schedule), start=0)),
+            "estimated_cost": str(sum((entry.cost for entry in plan.schedule), start=Decimal("0"))),
         },
         "loads": [
             {
@@ -104,15 +130,17 @@ def _shelf_svg(inputs: Inputs, load_index: int, shelf: ShelfPlan) -> str:
     pieces = "".join(_piece_svg(piece, width, depth) for piece in shelf.placements)
     title = escape(f"Load {load_index}, shelf {shelf.index}, posts {shelf.post_height_mm} mm")
     return f"""<?xml version="1.0" encoding="UTF-8"?>
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {width} {depth}"
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {width} {depth + 36}"
   role="img" aria-label="{title}">
 <style>
 .shelf{{fill:#f7f2e8;stroke:#403a34;stroke-width:3}}
 .piece{{fill:#7eb6a4;stroke:#173f35;stroke-width:2}}
 .exclusion{{fill:#e58b7b;fill-opacity:.65;stroke:#8a2f24;stroke-width:2}}
 text{{font:12px sans-serif;text-anchor:middle;dominant-baseline:middle}}
+.warning{{font-weight:700;fill:#8a2f24}}
 </style>
 {shelf_shape}{exclusions}{pieces}
+<text x="{width / 2}" y="{depth + 20}" class="warning">Operator review required</text>
 </svg>
 """
 

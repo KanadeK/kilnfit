@@ -1,14 +1,16 @@
 from __future__ import annotations
 
 import json
+from copy import deepcopy
 from pathlib import Path
+from xml.etree import ElementTree
 
 import pytest
 
 from kilnfit.input import load_inputs
 from kilnfit.planner import plan_loads
-from kilnfit.render import render_packet
-from kilnfit.validation import PlanValidationError, validate_plan_file
+from kilnfit.render import plan_document, render_packet
+from kilnfit.validation import PlanValidationError, validate_plan_document, validate_plan_file
 
 ROOT = Path(__file__).parents[1]
 
@@ -30,7 +32,10 @@ def test_example_generates_complete_valid_operations_packet(tmp_path: Path) -> N
     assert (tmp_path / "unplaced.csv").is_file()
     assert (tmp_path / "schedule.ics").is_file()
     assert (tmp_path / "index.html").is_file()
-    assert list(tmp_path.glob("load-*-shelf-*.svg"))
+    shelf_maps = list(tmp_path.glob("load-*-shelf-*.svg"))
+    assert shelf_maps
+    svg = ElementTree.parse(shelf_maps[0]).getroot()
+    assert "Operator review required" in "".join(svg.itertext())
 
     unrelated = tmp_path / "operator-notes.txt"
     unrelated.write_text("keep me", encoding="utf-8")
@@ -72,3 +77,26 @@ def test_validator_rejects_duplicate_unit_in_edited_plan(tmp_path: Path) -> None
 
     with pytest.raises(PlanValidationError, match="DUPLICATE_UNIT"):
         validate_plan_file(plan_path)
+
+
+def test_validator_rejects_geometry_compatibility_and_schedule_mutations() -> None:
+    inputs = load_inputs(
+        ROOT / "examples" / "community-kiln.json",
+        ROOT / "examples" / "studio-queue.csv",
+    )
+    document = plan_document(inputs, plan_loads(inputs))
+
+    outside = deepcopy(document)
+    outside["loads"][0]["shelves"][0]["placements"][0]["x_mm"] = 100_000
+    with pytest.raises(PlanValidationError, match="INVALID_PLACEMENT"):
+        validate_plan_document(outside)
+
+    wrong_groups = deepcopy(document)
+    wrong_groups["loads"][0]["groups"] = ["fabricated"]
+    with pytest.raises(PlanValidationError, match="LOAD_GROUP_MISMATCH"):
+        validate_plan_document(wrong_groups)
+
+    wrong_cost = deepcopy(document)
+    wrong_cost["schedule"][0]["cost"] = "999.99"
+    with pytest.raises(PlanValidationError, match="COST_MISMATCH"):
+        validate_plan_document(wrong_cost)

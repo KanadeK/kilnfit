@@ -142,3 +142,48 @@ def test_load_inputs_rejects_duplicate_ware_ids(tmp_path: Path) -> None:
 
     with pytest.raises(InputError, match="DUPLICATE_WARE_ID"):
         load_inputs(kiln_path, wares_path)
+
+
+def test_load_inputs_rejects_non_square_circle_envelopes(tmp_path: Path) -> None:
+    kiln_path, wares_path = write_valid_inputs(tmp_path)
+    text = wares_path.read_text(encoding="utf-8").replace(",95,95,105,", ",95,90,105,")
+    wares_path.write_text(text, encoding="utf-8")
+
+    with pytest.raises(InputError, match="CIRCLE_REQUIRES_EQUAL_DIMENSIONS"):
+        load_inputs(kiln_path, wares_path)
+
+
+def test_load_inputs_rejects_out_of_contract_numbers(tmp_path: Path) -> None:
+    kiln_path, wares_path = write_valid_inputs(tmp_path)
+    text = wares_path.read_text(encoding="utf-8").replace(",80,2026-", ",101,2026-")
+    wares_path.write_text(text, encoding="utf-8")
+
+    with pytest.raises(InputError, match="INVALID_INTEGER"):
+        load_inputs(kiln_path, wares_path)
+
+    kiln_path, wares_path = write_valid_inputs(tmp_path)
+    document = json.loads(kiln_path.read_text(encoding="utf-8"))
+    document["shelf"]["width_mm"] = 100_001
+    kiln_path.write_text(json.dumps(document), encoding="utf-8")
+
+    with pytest.raises(InputError, match="INVALID_INTEGER"):
+        load_inputs(kiln_path, wares_path)
+
+
+def test_load_inputs_rejects_invalid_physical_profile_and_control_text(tmp_path: Path) -> None:
+    kiln_path, wares_path = write_valid_inputs(tmp_path)
+    document = json.loads(kiln_path.read_text(encoding="utf-8"))
+    document["shelf"]["width_mm"] = 600
+    document["shelf"]["depth_mm"] = 600
+    kiln_path.write_text(json.dumps(document), encoding="utf-8")
+
+    with pytest.raises(InputError, match="SHELF_EXCEEDS_CHAMBER"):
+        load_inputs(kiln_path, wares_path)
+
+    kiln_path, wares_path = write_valid_inputs(tmp_path)
+    document = json.loads(kiln_path.read_text(encoding="utf-8"))
+    document["programs"][0]["name"] = "unsafe\ncalendar text"
+    kiln_path.write_text(json.dumps(document), encoding="utf-8")
+
+    with pytest.raises(InputError, match="INVALID_TEXT"):
+        load_inputs(kiln_path, wares_path)
