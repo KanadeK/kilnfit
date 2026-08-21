@@ -68,7 +68,47 @@ class Ware:
 
 
 @dataclass(frozen=True, slots=True)
+class Placement:
+    unit_id: str
+    ware_id: str
+    name: str
+    shape: str
+    width_mm: int
+    depth_mm: int
+    height_mm: int
+    clearance_mm: int
+    x_mm: int
+    y_mm: int
+    rotated: bool
+
+    @classmethod
+    def from_ware(
+        cls,
+        unit_id: str,
+        ware: Ware,
+        x_mm: int,
+        y_mm: int,
+        *,
+        rotated: bool = False,
+    ) -> Placement:
+        width = ware.depth_mm if rotated else ware.width_mm
+        depth = ware.width_mm if rotated else ware.depth_mm
+        return cls(
+            unit_id=unit_id,
+            ware_id=ware.id,
+            name=ware.name,
+            shape=ware.shape,
+            width_mm=width,
+            depth_mm=depth,
+            height_mm=ware.height_mm,
+            clearance_mm=ware.clearance_mm,
+            x_mm=x_mm,
+            y_mm=y_mm,
+            rotated=rotated,
+        )
+
+
+@dataclass(frozen=True, slots=True)
 class Inputs:
     kiln: Kiln
     wares: tuple[Ware, ...]
-
