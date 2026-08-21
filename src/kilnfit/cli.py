@@ -8,6 +8,10 @@ from collections.abc import Sequence
 from pathlib import Path
 
 from kilnfit import __version__
+from kilnfit.input import InputError, load_inputs
+from kilnfit.planner import plan_loads
+from kilnfit.render import render_packet
+from kilnfit.validation import PlanValidationError, validate_plan_file
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -47,6 +51,37 @@ def main(argv: Sequence[str] | None = None) -> int:
     except SystemExit as error:
         return int(error.code or 0)
 
-    if args.command in {"plan", "validate"}:
-        parser.error(f"{args.command} is not implemented yet")
+    if args.command == "plan":
+        try:
+            inputs = load_inputs(args.kiln, args.wares)
+            plan = plan_loads(inputs)
+            render_packet(inputs, plan, args.out, replace=args.replace)
+            validate_plan_file(args.out / "plan.json")
+        except PlanValidationError as error:
+            print(f"internal invariant failed: {error}", file=sys.stderr)
+            return 4
+        except (InputError, OSError, UnicodeError) as error:
+            print(f"error: {error}", file=sys.stderr)
+            return 2
+
+        placed = plan.requested_units - len(plan.unplaced)
+        print(
+            f"planned: {plan.requested_units} requested, {placed} placed, "
+            f"{len(plan.unplaced)} unplaced, {len(plan.loads)} loads"
+        )
+        print(f"packet: {args.out.resolve()}")
+        return 3 if plan.unplaced else 0
+
+    if args.command == "validate":
+        try:
+            summary = validate_plan_file(args.plan)
+        except (PlanValidationError, OSError, UnicodeError) as error:
+            print(f"error: {error}", file=sys.stderr)
+            return 2
+        print(
+            f"valid: {summary.placed_units} placed, {summary.unplaced_units} unplaced, "
+            f"{summary.loads} loads"
+        )
+        return 0
+
     return 2

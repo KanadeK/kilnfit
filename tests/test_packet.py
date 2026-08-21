@@ -32,6 +32,13 @@ def test_example_generates_complete_valid_operations_packet(tmp_path: Path) -> N
     assert (tmp_path / "index.html").is_file()
     assert list(tmp_path.glob("load-*-shelf-*.svg"))
 
+    unrelated = tmp_path / "operator-notes.txt"
+    unrelated.write_text("keep me", encoding="utf-8")
+    with pytest.raises(FileExistsError, match="output already exists"):
+        render_packet(inputs, plan, tmp_path)
+    render_packet(inputs, plan, tmp_path, replace=True)
+    assert unrelated.read_text(encoding="utf-8") == "keep me"
+
 
 def test_html_escapes_external_ware_names(tmp_path: Path) -> None:
     kiln_path = ROOT / "examples" / "community-kiln.json"
