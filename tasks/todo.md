@@ -34,12 +34,12 @@
 
 - [x] Complete release-focused code/security review with no unresolved blockers.
 - [x] Commit the final local gate and verify a clean worktree.
-- [ ] Create and push the public GitHub repository.
-- [ ] Confirm public CI succeeds on main.
-- [ ] Push annotated `v0.1.0`; confirm the Release and its three assets.
-- [ ] Reinstall the published wheel and reproduce the demo.
-- [ ] Verify public metadata, topics, contributor identity, and security reporting.
-- [ ] Send the user a Gmail notification with repository, release, CI, and commands.
+- [x] Create and push the public GitHub repository.
+- [x] Confirm public CI succeeds on main.
+- [x] Push annotated `v0.1.0`; confirm the Release and its three assets.
+- [x] Reinstall the published wheel and reproduce the demo.
+- [x] Verify public metadata, topics, contributor identity, and security reporting.
+- [x] Send the user a Gmail notification with repository, release, CI, and commands.
 
 ## Failure rule
 
