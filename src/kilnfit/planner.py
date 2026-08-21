@@ -6,6 +6,7 @@ from collections.abc import Iterable
 
 from kilnfit.geometry import find_position
 from kilnfit.models import Inputs, Kiln, LoadPlan, Plan, ShelfPlan, Unplaced, Ware
+from kilnfit.schedule import build_schedule
 
 
 def choose_post_height(required_mm: int, available_mm: tuple[int, ...]) -> int | None:
@@ -143,5 +144,6 @@ def plan_loads(inputs: Inputs) -> Plan:
         kiln_id=inputs.kiln.id,
         requested_units=len(expanded),
         loads=tuple(loads),
+        schedule=build_schedule(inputs.kiln, tuple(loads), inputs.wares),
         unplaced=tuple(unplaced),
     )

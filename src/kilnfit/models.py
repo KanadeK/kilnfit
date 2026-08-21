@@ -132,11 +132,23 @@ class Unplaced:
 
 
 @dataclass(frozen=True, slots=True)
+class ScheduleEntry:
+    load_index: int
+    program_id: str
+    starts_at: datetime
+    firing_ends_at: datetime
+    ready_at: datetime
+    cost: Decimal
+    missed_deadline_units: tuple[str, ...]
+
+
+@dataclass(frozen=True, slots=True)
 class Plan:
     schema: str
     kiln_id: str
     requested_units: int
     loads: tuple[LoadPlan, ...]
+    schedule: tuple[ScheduleEntry, ...]
     unplaced: tuple[Unplaced, ...]
 
 
