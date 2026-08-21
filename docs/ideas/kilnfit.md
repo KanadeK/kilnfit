@@ -31,8 +31,8 @@ annotate physically, and reject if real-world considerations disagree.
 
 ## Key assumptions to validate
 
-- [ ] Bounding-box/circle entry is fast enough for real studio queues. Validate
-      with a 50-piece sample and later user observation.
+- [x] Bounding-box/circle entry is fast enough for the committed 46-piece
+      technical sample; real-studio observation remains future validation.
 - [ ] Conservative packing removes meaningful clerical work. Validate by
       comparing the generated loads with a manual plan and recording corrections.
 - [ ] Operators trust a transparent candidate plan more than an opaque optimum.
@@ -45,7 +45,7 @@ annotate physically, and reject if real-world considerations disagree.
 - Multiple quantities, per-item clearance, firing program, declared group,
   declared incompatible groups, priority, and deadline.
 - Deterministic shelf packing, discrete post-height choice, multi-load splitting,
-  sequential scheduling, energy/cost allocation, and invariant validation.
+  sequential scheduling, energy-cost estimates, and invariant validation.
 - Versioned JSON receipt, placement/unplaced CSV, one SVG per shelf, printable
   HTML index, and ICS calendar.
 - Example data large enough to require multiple loads.

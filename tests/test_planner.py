@@ -92,6 +92,7 @@ def test_plan_conserves_units_and_separates_programs() -> None:
     assert all(
         load_height_mm(inputs.kiln, load.shelves) <= inputs.kiln.height_mm for load in plan.loads
     )
+    assert plan_loads(inputs) == plan
 
 
 def test_plan_separates_declared_incompatible_groups() -> None:

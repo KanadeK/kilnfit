@@ -149,14 +149,14 @@ dimensions <=100000 mm, and text fields <=200 characters.
 
 The output directory contains:
 
-- `plan.json`: self-contained, versioned receipt with normalized inputs, loads,
+- `plan.json`: self-contained, versioned receipt with normalized kiln and rule data, loads,
   shelves, placements, schedule, costs, unplaced units,
   planner version, warnings, and an invariant summary.
 - `placements.csv`: one row per placed unit.
 - `unplaced.csv`: one row per unplaced unit with stable reason code/message.
 - `schedule.ics`: one VEVENT per load with deterministic UID.
 - `index.html`: printable overview with embedded links to shelf SVGs.
-- `load-XXX-shelf-XX.svg`: centered, dimensioned shelf map with exclusions,
+- `load-XXX-shelf-XX.svg`: dimensionally scaled shelf map with exclusions,
   pieces, IDs, post-height label, and review warning.
 
 JSON keys and array order are deterministic. External text is never interpreted
@@ -181,8 +181,8 @@ internal load/shelf indexes.
    possible; otherwise emit a stable unplaced reason.
 10. Schedule loads sequentially from `start_at` using program duration, cooldown,
     and turnaround. Flag deadlines missed by calculated completion time.
-11. Allocate each load's energy cost equally per placed unit using `Decimal`,
-    with the final unit receiving the exact rounding remainder.
+11. Calculate each load's configured energy cost with `Decimal` and preserve the
+    exact rounded value in the receipt.
 
 No claim of optimality is made.
 
@@ -195,14 +195,13 @@ src/kilnfit/            package source
   input.py              bounded JSON/CSV parsing
   geometry.py           pure shelf/collision predicates and placement search
   planner.py            grouping, layers, loads, and conservation
-  schedule.py           deterministic timestamps and Decimal cost allocation
+  schedule.py           deterministic timestamps and Decimal cost calculation
   render.py             JSON/CSV/SVG/HTML/ICS output
   validation.py         independent plan invariant checker
 tests/                  unit and integration tests
 examples/               committed realistic input fixtures and expected README flow
 docs/                   research, contracts, decisions, and repair guide
 tasks/                  implementation plan and checklist
-scripts/                release packaging and focused checks
 ```
 
 ## Code style
@@ -210,7 +209,7 @@ scripts/                release packaging and focused checks
 Pure domain functions accept validated records and return new values:
 
 ```python
-def choose_post_height(required_mm: Decimal, available_mm: tuple[Decimal, ...]) -> Decimal | None:
+def choose_post_height(required_mm: int, available_mm: tuple[int, ...]) -> int | None:
     """Return the smallest available height that safely clears the shelf."""
     return next((height for height in available_mm if height >= required_mm), None)
 ```
@@ -219,23 +218,20 @@ def choose_post_height(required_mm: Decimal, available_mm: tuple[Decimal, ...]) 
   codes in serialized output.
 - Frozen dataclasses, explicit types, `Decimal` for money/dimensions stored in
   receipts, and no hidden global state.
-- Boundary errors use `InputError(code, message, location)`; internal invariant
-  failures use `InvariantError`.
+- Boundary errors use `InputError(code, message, location)`; serialized receipt
+  failures use `PlanValidationError`.
 
 ## Testing strategy
 
 - Unit tests: parsing, geometry predicates, circle/rectangle/exclusion cases,
-  rotation, post selection, group incompatibility, scheduling, cost remainder,
-  HTML escaping, and stable ordering.
-- Property-style deterministic loops: generated small layouts validate no
-  overlap/out-of-bounds and exact inventory conservation without third-party
-  property-test dependencies.
+  rotation, post selection, group incompatibility, scheduling, costs, HTML/XML
+  escaping, and stable ordering.
 - Integration: example input produces multiple loads and every artifact;
   repeated inputs produce the same plan and placement order.
 - CLI: documented exit codes, malformed/oversized input, non-empty output,
   `--replace`, unplaced behavior, and installed console script.
-- Independent validator: mutate a valid plan to overlap/out-of-bounds/count
-  mismatch and prove validation fails.
+- Independent validator: mutate a valid plan across geometry, compatibility,
+  schedule, cost, summary, and duplicate-unit invariants and prove it fails.
 - Coverage gate: >=90% line coverage for `src/kilnfit`.
 
 ## Boundaries
@@ -246,7 +242,8 @@ def choose_post_height(required_mm: Decimal, available_mm: tuple[Decimal, ...]) 
 - Escape every external string in HTML/SVG/XML.
 - Preserve deterministic ordering.
 - Run focused tests during each slice and the full gate before commits/releases.
-- Display the operator-review warning in every human-facing artifact.
+- Display the operator-review warning in the receipt, calendar, HTML overview,
+  and every SVG shelf map.
 
 ### Ask first
 

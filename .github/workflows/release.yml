@@ -1,0 +1,37 @@
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+          cache: pip
+      - run: python -m pip install --disable-pip-version-check -e ".[dev]"
+      - run: python -m ruff check .
+      - run: python -m ruff format --check .
+      - run: python -m mypy src
+      - run: python -m pytest --cov=kilnfit --cov-report=term-missing --cov-fail-under=90
+      - run: python -m build
+      - run: python -m twine check dist/*
+      - name: Build and validate example packet from wheel
+        shell: bash
+        run: |
+          python -m venv build/wheel-check
+          build/wheel-check/bin/python -m pip install --disable-pip-version-check dist/kilnfit-*.whl
+          build/wheel-check/bin/kilnfit plan --kiln examples/community-kiln.json --wares examples/studio-queue.csv --out build/example-packet
+          build/wheel-check/bin/kilnfit validate build/example-packet/plan.json
+          (cd build/example-packet && zip -r "../../dist/kilnfit-${GITHUB_REF_NAME}-example-packet.zip" .)
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" dist/* --verify-tag --generate-notes --title "KilnFit $GITHUB_REF_NAME"

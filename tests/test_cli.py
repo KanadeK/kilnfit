@@ -127,3 +127,16 @@ def test_plan_returns_three_when_a_unit_is_unplaced(
     assert exit_code == 3
     assert "1 requested, 0 placed, 1 unplaced" in captured.out
     assert (output / "unplaced.csv").read_text(encoding="utf-8").count("NO_POST_HEIGHT") == 1
+
+
+def test_validate_reports_edited_plan_error(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    plan_path = tmp_path / "plan.json"
+    plan_path.write_text("{", encoding="utf-8")
+
+    exit_code = main(["validate", str(plan_path)])
+
+    captured = capsys.readouterr()
+    assert exit_code == 2
+    assert "INVALID_PLAN_JSON" in captured.err

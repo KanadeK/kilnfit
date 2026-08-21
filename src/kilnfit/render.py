@@ -130,8 +130,9 @@ def _shelf_svg(inputs: Inputs, load_index: int, shelf: ShelfPlan) -> str:
     pieces = "".join(_piece_svg(piece, width, depth) for piece in shelf.placements)
     title = escape(f"Load {load_index}, shelf {shelf.index}, posts {shelf.post_height_mm} mm")
     return f"""<?xml version="1.0" encoding="UTF-8"?>
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {width} {depth + 36}"
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {width} {depth + 54}"
   role="img" aria-label="{title}">
+<title>{title}</title>
 <style>
 .shelf{{fill:#f7f2e8;stroke:#403a34;stroke-width:3}}
 .piece{{fill:#7eb6a4;stroke:#173f35;stroke-width:2}}
@@ -140,7 +141,8 @@ text{{font:12px sans-serif;text-anchor:middle;dominant-baseline:middle}}
 .warning{{font-weight:700;fill:#8a2f24}}
 </style>
 {shelf_shape}{exclusions}{pieces}
-<text x="{width / 2}" y="{depth + 20}" class="warning">Operator review required</text>
+<text x="{width / 2}" y="{depth + 16}">{title}</text>
+<text x="{width / 2}" y="{depth + 38}" class="warning">Operator review required</text>
 </svg>
 """
 

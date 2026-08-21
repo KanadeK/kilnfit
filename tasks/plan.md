@@ -14,8 +14,8 @@ geometry and inventory invariants hold.
   from undocumented schema drift.
 - Deterministic grid packing is preferred over an opaque optimizer: validity,
   repeatability, and explainability matter more than claiming global optimality.
-- Rendering consumes the validated receipt, not internal mutable state, so the
-  validator and artifacts share a public source of truth.
+- Rendering serializes immutable plan records; the CLI then validates the public
+  receipt before reporting success.
 
 ## Dependency graph
 
@@ -44,7 +44,7 @@ shelf validates without overlaps or exclusions.
 
 - Task 4: Implement program/compatibility grouping, shelves, loads, and unplaced reasons.
 - Task 5: Add independent invariant validation.
-- Task 6: Add schedule and exact Decimal cost allocation.
+- Task 6: Add schedule and exact Decimal load-cost calculation.
 
 Checkpoint: realistic in-memory inventory expands, splits, schedules, and
 conserves every requested unit.
@@ -54,7 +54,7 @@ conserves every requested unit.
 - Task 7: Render versioned JSON/CSV/SVG/HTML/ICS artifacts.
 - Task 8: Commit realistic examples and CLI end-to-end/determinism tests.
 
-Checkpoint: the documented command produces a printable, byte-reproducible
+Checkpoint: the documented command produces a printable, deterministic
 operations packet that independently validates.
 
 ### Phase 4: hardening and launch
@@ -71,10 +71,10 @@ Checkpoint: every success criterion in `docs/spec.md` has recorded evidence.
 | Risk | Impact | Mitigation |
 | --- | --- | --- |
 | Simplified footprints imply false safety | High | Conservative envelopes, explicit exclusions, no hardware control, conspicuous operator-review warning, no optimal/safe claim. |
-| Grid search is too slow | Medium | 10k hard cap, configured grid, deterministic largest-first ordering, measured benchmark fixture, early no-fit checks. |
+| Grid search is too slow | Medium | 10k inventory cap, configured grid, deterministic largest-first ordering, real-example timing, and early no-fit checks. |
 | Compatibility model is too weak | Medium | Treat groups and incompatibilities as user-owned data; never infer chemistry; report grouping decisions. |
 | Output can contain markup injection | Medium | Escape all external strings in HTML/SVG/XML and test adversarial fixture names. |
-| Project looks like another report generator | Medium | README leads with real 50-piece transformation, coordinates, multi-load result, and invariant validation—not a score or dashboard. |
+| Project looks like another report generator | Medium | README leads with a real 46-piece transformation, coordinates, multi-load result, and invariant validation—not a score or dashboard. |
 | GitHub/API availability blocks launch | Medium | Complete and package locally, verify auth before publication, and never claim release until public state is checked. |
 
 ## Open questions

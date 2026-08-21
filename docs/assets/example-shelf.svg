@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 574"
+  role="img" aria-label="Load 1, shelf 1, posts 125 mm">
+<title>Load 1, shelf 1, posts 125 mm</title>
+<style>
+.shelf{fill:#f7f2e8;stroke:#403a34;stroke-width:3}
+.piece{fill:#7eb6a4;stroke:#173f35;stroke-width:2}
+.exclusion{fill:#e58b7b;fill-opacity:.65;stroke:#8a2f24;stroke-width:2}
+text{font:12px sans-serif;text-anchor:middle;dominant-baseline:middle}
+.warning{font-weight:700;fill:#8a2f24}
+</style>
+<circle cx="260.0" cy="260.0" r="260.0" class="shelf"/><rect x="220.0" y="15.0" width="80" height="30" class="exclusion"><title>thermocouple-clearance</title></rect><g><title>mug#001: Community mug</title><circle cx="250.0" cy="460.0" r="47.5" class="piece"/><text x="250.0" y="460.0">mug#001</text></g><g><title>mug#002: Community mug</title><circle cx="355.0" cy="435.0" r="47.5" class="piece"/><text x="355.0" y="435.0">mug#002</text></g><g><title>mug#003: Community mug</title><circle cx="150.0" cy="425.0" r="47.5" class="piece"/><text x="150.0" y="425.0">mug#003</text></g><g><title>mug#004: Community mug</title><circle cx="430.0" cy="360.0" r="47.5" class="piece"/><text x="430.0" y="360.0">mug#004</text></g><g><title>mug#005: Community mug</title><circle cx="230.0" cy="355.0" r="47.5" class="piece"/><text x="230.0" y="355.0">mug#005</text></g><g><title>mug#006: Community mug</title><circle cx="80.0" cy="345.0" r="47.5" class="piece"/><text x="80.0" y="345.0">mug#006</text></g><g><title>mug#007: Community mug</title><circle cx="330.0" cy="320.0" r="47.5" class="piece"/><text x="330.0" y="320.0">mug#007</text></g><g><title>mug#008: Community mug</title><circle cx="160.0" cy="275.0" r="47.5" class="piece"/><text x="160.0" y="275.0">mug#008</text></g><g><title>mug#009: Community mug</title><circle cx="415.0" cy="255.0" r="47.5" class="piece"/><text x="415.0" y="255.0">mug#009</text></g><g><title>mug#010: Community mug</title><circle cx="260.0" cy="240.0" r="47.5" class="piece"/><text x="260.0" y="240.0">mug#010</text></g><g><title>mug#011: Community mug</title><circle cx="65.0" cy="230.0" r="47.5" class="piece"/><text x="65.0" y="230.0">mug#011</text></g><g><title>mug#012: Community mug</title><circle cx="345.0" cy="175.0" r="47.5" class="piece"/><text x="345.0" y="175.0">mug#012</text></g><g><title>bowl#001: Serving bowl</title><circle cx="165.0" cy="145.0" r="72.5" class="piece"/><text x="165.0" y="145.0">bowl#001</text></g>
+<text x="260.0" y="536">Load 1, shelf 1, posts 125 mm</text>
+<text x="260.0" y="558" class="warning">Operator review required</text>
+</svg>

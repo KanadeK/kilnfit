@@ -34,6 +34,9 @@ def test_example_generates_complete_valid_operations_packet(tmp_path: Path) -> N
     assert (tmp_path / "index.html").is_file()
     shelf_maps = list(tmp_path.glob("load-*-shelf-*.svg"))
     assert shelf_maps
+    assert (tmp_path / "load-001-shelf-01.svg").read_text(encoding="utf-8") == (
+        ROOT / "docs" / "assets" / "example-shelf.svg"
+    ).read_text(encoding="utf-8")
     svg = ElementTree.parse(shelf_maps[0]).getroot()
     assert "Operator review required" in "".join(svg.itertext())
 
@@ -96,7 +99,38 @@ def test_validator_rejects_geometry_compatibility_and_schedule_mutations() -> No
     with pytest.raises(PlanValidationError, match="LOAD_GROUP_MISMATCH"):
         validate_plan_document(wrong_groups)
 
+    incompatible = deepcopy(document)
+    placements = incompatible["loads"][0]["shelves"][0]["placements"]
+    placements[1]["group"] = "metallic"
+    incompatible["loads"][0]["groups"] = ["food-safe", "metallic"]
+    with pytest.raises(PlanValidationError, match="INCOMPATIBLE_GROUPS"):
+        validate_plan_document(incompatible)
+
     wrong_cost = deepcopy(document)
     wrong_cost["schedule"][0]["cost"] = "999.99"
     with pytest.raises(PlanValidationError, match="COST_MISMATCH"):
         validate_plan_document(wrong_cost)
+
+    wrong_time = deepcopy(document)
+    wrong_time["schedule"][0]["ready_at"] = "2026-09-01T08:00:00-07:00"
+    with pytest.raises(PlanValidationError, match="SCHEDULE_TIME_MISMATCH"):
+        validate_plan_document(wrong_time)
+
+    wrong_summary = deepcopy(document)
+    wrong_summary["summary"]["placed_units"] = 0
+    with pytest.raises(PlanValidationError, match="SUMMARY_MISMATCH"):
+        validate_plan_document(wrong_summary)
+
+
+def test_validator_reports_missing_invalid_and_non_object_plan_files(tmp_path: Path) -> None:
+    with pytest.raises(PlanValidationError, match="PLAN_NOT_FOUND"):
+        validate_plan_file(tmp_path / "missing.json")
+
+    plan_path = tmp_path / "plan.json"
+    plan_path.write_text("{", encoding="utf-8")
+    with pytest.raises(PlanValidationError, match="INVALID_PLAN_JSON"):
+        validate_plan_file(plan_path)
+
+    plan_path.write_text("[]", encoding="utf-8")
+    with pytest.raises(PlanValidationError, match="INVALID_PLAN_STRUCTURE"):
+        validate_plan_file(plan_path)

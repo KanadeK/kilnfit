@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-from kilnfit.input import InputError, load_inputs
+from kilnfit.input import KILN_LIMIT, InputError, load_inputs
 
 
 def write_valid_inputs(tmp_path: Path) -> tuple[Path, Path]:
@@ -186,4 +186,33 @@ def test_load_inputs_rejects_invalid_physical_profile_and_control_text(tmp_path:
     kiln_path.write_text(json.dumps(document), encoding="utf-8")
 
     with pytest.raises(InputError, match="INVALID_TEXT"):
+        load_inputs(kiln_path, wares_path)
+
+
+def test_load_inputs_rejects_malformed_oversized_and_non_utf8_json(tmp_path: Path) -> None:
+    kiln_path, wares_path = write_valid_inputs(tmp_path)
+    kiln_path.write_text("{", encoding="utf-8")
+    with pytest.raises(InputError, match="INVALID_JSON"):
+        load_inputs(kiln_path, wares_path)
+
+    kiln_path.write_text(" " * (KILN_LIMIT + 1), encoding="utf-8")
+    with pytest.raises(InputError, match="FILE_TOO_LARGE"):
+        load_inputs(kiln_path, wares_path)
+
+    kiln_path.write_bytes(b"\xff")
+    with pytest.raises(InputError, match="INVALID_UTF8"):
+        load_inputs(kiln_path, wares_path)
+
+
+def test_load_inputs_requires_offset_timestamp_and_exact_csv_header(tmp_path: Path) -> None:
+    kiln_path, wares_path = write_valid_inputs(tmp_path)
+    document = json.loads(kiln_path.read_text(encoding="utf-8"))
+    document["schedule"]["start_at"] = "2026-09-01T08:00:00"
+    kiln_path.write_text(json.dumps(document), encoding="utf-8")
+    with pytest.raises(InputError, match="INVALID_TIMESTAMP"):
+        load_inputs(kiln_path, wares_path)
+
+    kiln_path, wares_path = write_valid_inputs(tmp_path)
+    wares_path.write_text("wrong,header\n1,2\n", encoding="utf-8")
+    with pytest.raises(InputError, match="INVALID_CSV_HEADER"):
         load_inputs(kiln_path, wares_path)
