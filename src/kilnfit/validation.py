@@ -10,8 +10,10 @@ from pathlib import Path
 from typing import Any
 
 from kilnfit.geometry import is_valid_position
-from kilnfit.models import Exclusion, Kiln, Placement, Program, ShelfPlan
+from kilnfit.models import Exclusion, Kiln, Placement, Program, ShelfPlan, Ware
 from kilnfit.planner import load_height_mm
+
+PLAN_LIMIT = 16 * 1024 * 1024
 
 
 class PlanValidationError(ValueError):
@@ -64,10 +66,47 @@ def _placement(data: dict[str, Any]) -> Placement:
     return Placement(**data)
 
 
+def _wares(document: dict[str, Any]) -> tuple[Ware, ...]:
+    return tuple(
+        Ware(
+            id=item["id"],
+            name=item["name"],
+            quantity=item["quantity"],
+            shape=item["shape"],
+            width_mm=item["width_mm"],
+            depth_mm=item["depth_mm"],
+            height_mm=item["height_mm"],
+            clearance_mm=item["clearance_mm"],
+            program=item["program"],
+            group=item["group"],
+            incompatible_groups=tuple(item["incompatible_groups"]),
+            can_rotate=item["can_rotate"],
+            priority=item["priority"],
+            due_at=datetime.fromisoformat(item["due_at"]) if item["due_at"] else None,
+        )
+        for item in document["wares"]
+    )
+
+
 def _validate(document: dict[str, Any]) -> ValidationSummary:
     if document["schema"] != "kilnfit.plan.v1":
         raise PlanValidationError("UNSUPPORTED_SCHEMA")
     kiln = _kiln(document)
+    wares = _wares(document)
+    expected_units: dict[str, Ware] = {}
+    expected_count = 0
+    for ware in wares:
+        if type(ware.can_rotate) is not bool or type(ware.quantity) is not int or ware.quantity < 1:
+            raise PlanValidationError("INVALID_WARE_INVENTORY")
+        expected_count += ware.quantity
+        if expected_count > 10_000:
+            raise PlanValidationError("INVALID_WARE_INVENTORY")
+        for number in range(1, ware.quantity + 1):
+            unit_id = f"{ware.id}#{number:03d}"
+            if unit_id in expected_units:
+                raise PlanValidationError(f"DUPLICATE_EXPECTED_UNIT: {unit_id}")
+            expected_units[unit_id] = ware
+
     rules_data = document["compatibility"]["incompatible_groups"]
     if not isinstance(rules_data, dict) or any(
         not isinstance(group, str)
@@ -76,15 +115,27 @@ def _validate(document: dict[str, Any]) -> ValidationSummary:
         for group, others in rules_data.items()
     ):
         raise PlanValidationError("INVALID_COMPATIBILITY_RULES")
-    rules = {group: set(others) for group, others in rules_data.items()}
+    computed_rules: dict[str, set[str]] = {}
+    for ware in wares:
+        if not ware.group:
+            continue
+        computed_rules.setdefault(ware.group, set()).update(ware.incompatible_groups)
+        for other in ware.incompatible_groups:
+            computed_rules.setdefault(other, set()).add(ware.group)
+    serialized_rules = {group: sorted(others) for group, others in sorted(computed_rules.items())}
+    if rules_data != serialized_rules:
+        raise PlanValidationError("COMPATIBILITY_RULE_MISMATCH")
+    rules = computed_rules
     unit_ids: set[str] = set()
     placed_count = 0
     load_indexes: list[int] = []
+    units_by_load: dict[int, list[str]] = {}
     loads = document["loads"]
     for expected_load_index, load in enumerate(loads, start=1):
         if load["index"] != expected_load_index:
             raise PlanValidationError("INVALID_LOAD_INDEX")
         load_indexes.append(load["index"])
+        units_by_load[load["index"]] = []
         shelves: list[ShelfPlan] = []
         placement_groups: list[str] = []
         for expected_shelf_index, shelf_data in enumerate(load["shelves"], start=1):
@@ -96,6 +147,25 @@ def _validate(document: dict[str, Any]) -> ValidationSummary:
             placements: list[Placement] = []
             for piece_data in shelf_data["placements"]:
                 piece = _placement(piece_data)
+                expected = expected_units.get(piece.unit_id)
+                if expected is None:
+                    raise PlanValidationError(f"UNKNOWN_UNIT: {piece.unit_id}")
+                expected_width = expected.depth_mm if piece.rotated else expected.width_mm
+                expected_depth = expected.width_mm if piece.rotated else expected.depth_mm
+                if (
+                    type(piece.rotated) is not bool
+                    or (piece.rotated and (not expected.can_rotate or expected.shape == "circle"))
+                    or piece.ware_id != expected.id
+                    or piece.name != expected.name
+                    or piece.shape != expected.shape
+                    or piece.width_mm != expected_width
+                    or piece.depth_mm != expected_depth
+                    or piece.height_mm != expected.height_mm
+                    or piece.clearance_mm != expected.clearance_mm
+                    or piece.program != expected.program
+                    or piece.group != expected.group
+                ):
+                    raise PlanValidationError(f"PIECE_INPUT_MISMATCH: {piece.unit_id}")
                 if piece.unit_id in unit_ids:
                     raise PlanValidationError(f"DUPLICATE_UNIT: {piece.unit_id}")
                 if piece.program != load["program_id"]:
@@ -105,6 +175,7 @@ def _validate(document: dict[str, Any]) -> ValidationSummary:
                 if not is_valid_position(kiln, piece, placements):
                     raise PlanValidationError(f"INVALID_PLACEMENT: {piece.unit_id}")
                 unit_ids.add(piece.unit_id)
+                units_by_load[load["index"]].append(piece.unit_id)
                 placements.append(piece)
                 if piece.group:
                     placement_groups.append(piece.group)
@@ -124,10 +195,17 @@ def _validate(document: dict[str, Any]) -> ValidationSummary:
 
     unplaced = document["unplaced"]
     for item in unplaced:
+        expected = expected_units.get(item["unit_id"])
+        if expected is None:
+            raise PlanValidationError(f"UNKNOWN_UNIT: {item['unit_id']}")
+        if item["ware_id"] != expected.id or item["name"] != expected.name:
+            raise PlanValidationError(f"UNPLACED_INPUT_MISMATCH: {item['unit_id']}")
         if item["unit_id"] in unit_ids:
             raise PlanValidationError(f"DUPLICATE_UNIT: {item['unit_id']}")
         unit_ids.add(item["unit_id"])
     requested = document["summary"]["requested_units"]
+    if requested != len(expected_units) or unit_ids != set(expected_units):
+        raise PlanValidationError("INVENTORY_MISMATCH")
     if requested != placed_count + len(unplaced):
         raise PlanValidationError("UNIT_COUNT_MISMATCH")
     summary = document["summary"]
@@ -159,6 +237,13 @@ def _validate(document: dict[str, Any]) -> ValidationSummary:
         expected_cost = (program.energy_kwh * kiln.cost_per_kwh).quantize(Decimal("0.01"))
         if Decimal(entry["cost"]) != expected_cost:
             raise PlanValidationError(f"COST_MISMATCH: load {load['index']}")
+        expected_missed = [
+            unit_id
+            for unit_id in units_by_load[load["index"]]
+            if (due_at := expected_units[unit_id].due_at) is not None and ready > due_at
+        ]
+        if entry["missed_deadline_units"] != expected_missed:
+            raise PlanValidationError(f"MISSED_DEADLINE_MISMATCH: load {load['index']}")
         total_cost += expected_cost
         current = ready + timedelta(hours=float(kiln.turnaround_hours))
     if Decimal(summary["estimated_cost"]) != total_cost:
@@ -181,9 +266,15 @@ def validate_plan_document(document: Any) -> ValidationSummary:
 def validate_plan_file(path: Path) -> ValidationSummary:
     """Read and validate a plan JSON file."""
     try:
-        document = json.loads(path.read_text(encoding="utf-8-sig"))
+        if path.stat().st_size > PLAN_LIMIT:
+            raise PlanValidationError("PLAN_TOO_LARGE")
+        text = path.read_text(encoding="utf-8-sig")
     except FileNotFoundError as error:
         raise PlanValidationError("PLAN_NOT_FOUND") from error
+    except UnicodeDecodeError as error:
+        raise PlanValidationError("INVALID_PLAN_UTF8") from error
+    try:
+        document = json.loads(text)
     except json.JSONDecodeError as error:
         raise PlanValidationError("INVALID_PLAN_JSON") from error
     return validate_plan_document(document)

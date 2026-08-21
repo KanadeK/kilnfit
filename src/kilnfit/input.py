@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import csv
 import json
-from datetime import datetime
+from datetime import datetime, timedelta
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
 from typing import Any
@@ -15,6 +15,7 @@ KILN_LIMIT = 1024 * 1024
 WARE_LIMIT = 10 * 1024 * 1024
 MAX_DIMENSION = 100_000
 MAX_ID_LENGTH = 100
+MAX_NUMBER = Decimal("1000000000")
 WARE_COLUMNS = (
     "id",
     "name",
@@ -114,13 +115,23 @@ def _integer(
     return result
 
 
-def _decimal(value: Any, location: str, *, minimum: Decimal = Decimal("0")) -> Decimal:
+def _decimal(
+    value: Any,
+    location: str,
+    *,
+    minimum: Decimal = Decimal("0"),
+    maximum: Decimal = MAX_NUMBER,
+) -> Decimal:
     try:
         result = Decimal(str(value))
     except (InvalidOperation, ValueError) as error:
         raise InputError("INVALID_NUMBER", "expected a number", location) from error
-    if not result.is_finite() or result < minimum:
-        raise InputError("INVALID_NUMBER", f"must be at least {minimum}", location)
+    if not result.is_finite() or result < minimum or result > maximum:
+        raise InputError(
+            "INVALID_NUMBER",
+            f"must be between {minimum} and {maximum}",
+            location,
+        )
     return result
 
 
@@ -428,4 +439,20 @@ def load_inputs(kiln_path: Path, wares_path: Path) -> Inputs:
     """Load and validate the two external input files once at the boundary."""
     kiln = _parse_kiln(kiln_path)
     wares = _parse_wares(wares_path, {program.id for program in kiln.programs})
+    cycles = {
+        program.id: program.duration_hours + program.cooldown_hours + kiln.turnaround_hours
+        for program in kiln.programs
+    }
+    worst_case_hours = sum(
+        (cycles[ware.program] * ware.quantity for ware in wares),
+        start=Decimal("0"),
+    )
+    try:
+        kiln.start_at + timedelta(hours=float(worst_case_hours))
+    except OverflowError as error:
+        raise InputError(
+            "SCHEDULE_OUT_OF_RANGE",
+            "the worst-case firing calendar exceeds supported dates",
+            "schedule",
+        ) from error
     return Inputs(kiln=kiln, wares=wares)

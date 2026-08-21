@@ -10,7 +10,12 @@ import pytest
 from kilnfit.input import load_inputs
 from kilnfit.planner import plan_loads
 from kilnfit.render import plan_document, render_packet
-from kilnfit.validation import PlanValidationError, validate_plan_document, validate_plan_file
+from kilnfit.validation import (
+    PLAN_LIMIT,
+    PlanValidationError,
+    validate_plan_document,
+    validate_plan_file,
+)
 
 ROOT = Path(__file__).parents[1]
 
@@ -49,12 +54,17 @@ def test_example_generates_complete_valid_operations_packet(tmp_path: Path) -> N
 
 
 def test_html_escapes_external_ware_names(tmp_path: Path) -> None:
-    kiln_path = ROOT / "examples" / "community-kiln.json"
+    kiln_path = tmp_path / "kiln.json"
+    kiln_document = json.loads(
+        (ROOT / "examples" / "community-kiln.json").read_text(encoding="utf-8")
+    )
+    kiln_document["kiln"]["id"] = "community,one;lab\\kiln"
+    kiln_path.write_text(json.dumps(kiln_document), encoding="utf-8")
     queue_path = tmp_path / "queue.csv"
     queue_path.write_text(
         (ROOT / "examples" / "studio-queue.csv")
         .read_text(encoding="utf-8")
-        .replace("Community mug", "<script>alert(1)</script>"),
+        .replace("Community mug", "=1+1 <script>alert(1)</script>"),
         encoding="utf-8",
     )
     inputs = load_inputs(kiln_path, queue_path)
@@ -64,6 +74,10 @@ def test_html_escapes_external_ware_names(tmp_path: Path) -> None:
     html = (tmp_path / "packet" / "index.html").read_text(encoding="utf-8")
     assert "<script>alert(1)</script>" not in html
     assert "&lt;script&gt;alert(1)&lt;/script&gt;" in html
+    placements = (tmp_path / "packet" / "placements.csv").read_text(encoding="utf-8")
+    assert "'=1+1 <script>alert(1)</script>" in placements
+    calendar = (tmp_path / "packet" / "schedule.ics").read_text(encoding="utf-8")
+    assert "UID:kilnfit-community\\,one\\;lab\\\\kiln-load-1@local" in calendar
 
 
 def test_validator_rejects_duplicate_unit_in_edited_plan(tmp_path: Path) -> None:
@@ -100,8 +114,13 @@ def test_validator_rejects_geometry_compatibility_and_schedule_mutations() -> No
         validate_plan_document(wrong_groups)
 
     incompatible = deepcopy(document)
-    placements = incompatible["loads"][0]["shelves"][0]["placements"]
-    placements[1]["group"] = "metallic"
+    bowl = next(ware for ware in incompatible["wares"] if ware["id"] == "bowl")
+    bowl["group"] = "metallic"
+    bowl["incompatible_groups"] = []
+    for shelf in incompatible["loads"][0]["shelves"]:
+        for piece in shelf["placements"]:
+            if piece["ware_id"] == "bowl":
+                piece["group"] = "metallic"
     incompatible["loads"][0]["groups"] = ["food-safe", "metallic"]
     with pytest.raises(PlanValidationError, match="INCOMPATIBLE_GROUPS"):
         validate_plan_document(incompatible)
@@ -121,6 +140,26 @@ def test_validator_rejects_geometry_compatibility_and_schedule_mutations() -> No
     with pytest.raises(PlanValidationError, match="SUMMARY_MISMATCH"):
         validate_plan_document(wrong_summary)
 
+    wrong_piece = deepcopy(document)
+    wrong_piece["loads"][0]["shelves"][0]["placements"][0]["width_mm"] = 10
+    with pytest.raises(PlanValidationError, match="PIECE_INPUT_MISMATCH"):
+        validate_plan_document(wrong_piece)
+
+    wrong_unit = deepcopy(document)
+    wrong_unit["loads"][0]["shelves"][0]["placements"][0]["unit_id"] = "invented#001"
+    with pytest.raises(PlanValidationError, match="UNKNOWN_UNIT"):
+        validate_plan_document(wrong_unit)
+
+    wrong_deadlines = deepcopy(document)
+    wrong_deadlines["schedule"][0]["missed_deadline_units"] = ["invented#001"]
+    with pytest.raises(PlanValidationError, match="MISSED_DEADLINE_MISMATCH"):
+        validate_plan_document(wrong_deadlines)
+
+    oversized_inventory = deepcopy(document)
+    oversized_inventory["wares"][0]["quantity"] = 10_001
+    with pytest.raises(PlanValidationError, match="INVALID_WARE_INVENTORY"):
+        validate_plan_document(oversized_inventory)
+
 
 def test_validator_reports_missing_invalid_and_non_object_plan_files(tmp_path: Path) -> None:
     with pytest.raises(PlanValidationError, match="PLAN_NOT_FOUND"):
@@ -133,4 +172,8 @@ def test_validator_reports_missing_invalid_and_non_object_plan_files(tmp_path: P
 
     plan_path.write_text("[]", encoding="utf-8")
     with pytest.raises(PlanValidationError, match="INVALID_PLAN_STRUCTURE"):
+        validate_plan_file(plan_path)
+
+    plan_path.write_bytes(b" " * (PLAN_LIMIT + 1))
+    with pytest.raises(PlanValidationError, match="PLAN_TOO_LARGE"):
         validate_plan_file(plan_path)

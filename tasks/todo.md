@@ -23,7 +23,7 @@
 - [x] Commit a 46-unit, two-program example that produces three valid loads.
 - [x] Preserve unrelated output files during `--replace`.
 - [x] Escape external markup and reject control characters at the input boundary.
-- [x] Pass 32 tests and the 90% branch-aware coverage gate.
+- [x] Pass 33 tests and the 90% branch-aware coverage gate.
 - [x] Pass Ruff formatting/lint and strict mypy.
 - [x] Build wheel/sdist with Core Metadata 2.4 and pass Twine checks.
 - [x] Install the wheel into a clean venv; generate and validate the real example.
@@ -32,8 +32,8 @@
 
 ## Public launch
 
-- [ ] Complete release-focused code/security review with no unresolved blockers.
-- [ ] Commit the final local gate and verify a clean worktree.
+- [x] Complete release-focused code/security review with no unresolved blockers.
+- [x] Commit the final local gate and verify a clean worktree.
 - [ ] Create and push the public GitHub repository.
 - [ ] Confirm public CI succeeds on main.
 - [ ] Push annotated `v0.1.0`; confirm the Release and its three assets.

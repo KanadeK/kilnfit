@@ -142,15 +142,17 @@ id,name,quantity,shape,width_mm,depth_mm,height_mm,clearance_mm,program,group,in
 - `priority`: integer 0..100; larger is earlier within the same deadline.
 - `due_at`: ISO-8601 timestamp with explicit UTC offset, or empty.
 
-The JSON file is capped at 1 MiB and CSV at 10 MiB. Numbers must be finite,
-dimensions <=100000 mm, and text fields <=200 characters.
+The JSON file is capped at 1 MiB and CSV at 10 MiB. Numbers must be finite and
+at most 1,000,000,000; dimensions are additionally capped at 100000 mm, and text
+fields at 200 characters. The conservative worst-case calendar must fit Python's
+supported timestamp range.
 
 ## Output contract (`kilnfit.plan.v1`)
 
 The output directory contains:
 
-- `plan.json`: self-contained, versioned receipt with normalized kiln and rule data, loads,
-  shelves, placements, schedule, costs, unplaced units,
+- `plan.json`: self-contained, versioned receipt with normalized kiln, ware, and
+  rule data, loads, shelves, placements, schedule, costs, unplaced units,
   planner version, warnings, and an invariant summary.
 - `placements.csv`: one row per placed unit.
 - `unplaced.csv`: one row per unplaced unit with stable reason code/message.
@@ -159,7 +161,8 @@ The output directory contains:
 - `load-XXX-shelf-XX.svg`: dimensionally scaled shelf map with exclusions,
   pieces, IDs, post-height label, and review warning.
 
-JSON keys and array order are deterministic. External text is never interpreted
+`kilnfit validate` rejects receipts larger than 16 MiB. JSON keys and array order
+are deterministic. External text is never interpreted
 as HTML, shell, format string, or file path. Generated filenames derive only from
 internal load/shelf indexes.
 
@@ -230,8 +233,9 @@ def choose_post_height(required_mm: int, available_mm: tuple[int, ...]) -> int |
   repeated inputs produce the same plan and placement order.
 - CLI: documented exit codes, malformed/oversized input, non-empty output,
   `--replace`, unplaced behavior, and installed console script.
-- Independent validator: mutate a valid plan across geometry, compatibility,
-  schedule, cost, summary, and duplicate-unit invariants and prove it fails.
+- Independent validator: mutate a valid plan across source ware dimensions,
+  geometry, compatibility, schedule, deadline, cost, summary, and duplicate-unit
+  invariants and prove it fails.
 - Coverage gate: >=90% line coverage for `src/kilnfit`.
 
 ## Boundaries

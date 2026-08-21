@@ -21,6 +21,14 @@ WARNING = (
 )
 
 
+def _csv_cell(value: str) -> str:
+    return f"'{value}" if value.startswith(("=", "+", "-", "@")) else value
+
+
+def _ics_text(value: str) -> str:
+    return value.replace("\\", "\\\\").replace(";", "\\;").replace(",", "\\,")
+
+
 def plan_document(inputs: Inputs, plan: Plan) -> dict[str, Any]:
     """Return the versioned JSON-compatible receipt."""
     kiln = inputs.kiln
@@ -72,6 +80,25 @@ def plan_document(inputs: Inputs, plan: Plan) -> dict[str, Any]:
                 group: sorted(others) for group, others in sorted(incompatibilities.items())
             }
         },
+        "wares": [
+            {
+                "id": ware.id,
+                "name": ware.name,
+                "quantity": ware.quantity,
+                "shape": ware.shape,
+                "width_mm": ware.width_mm,
+                "depth_mm": ware.depth_mm,
+                "height_mm": ware.height_mm,
+                "clearance_mm": ware.clearance_mm,
+                "program": ware.program,
+                "group": ware.group,
+                "incompatible_groups": list(ware.incompatible_groups),
+                "can_rotate": ware.can_rotate,
+                "priority": ware.priority,
+                "due_at": ware.due_at.isoformat() if ware.due_at else None,
+            }
+            for ware in inputs.wares
+        ],
         "summary": {
             "requested_units": plan.requested_units,
             "placed_units": placed,
@@ -216,12 +243,12 @@ def _ics(inputs: Inputs, plan: Plan) -> str:
         lines.extend(
             [
                 "BEGIN:VEVENT",
-                f"UID:kilnfit-{inputs.kiln.id}-load-{entry.load_index}@local",
+                f"UID:kilnfit-{_ics_text(inputs.kiln.id)}-load-{entry.load_index}@local",
                 f"DTSTAMP:{utc(inputs.kiln.start_at)}",
                 f"DTSTART:{utc(entry.starts_at)}",
                 f"DTEND:{utc(entry.ready_at)}",
-                f"SUMMARY:KilnFit load {entry.load_index} - {entry.program_id}",
-                f"DESCRIPTION:{WARNING}",
+                f"SUMMARY:KilnFit load {entry.load_index} - {_ics_text(entry.program_id)}",
+                f"DESCRIPTION:{_ics_text(WARNING)}",
                 "END:VEVENT",
             ]
         )
@@ -276,9 +303,9 @@ def render_packet(inputs: Inputs, plan: Plan, output: Path, *, replace: bool = F
                         [
                             load.index,
                             shelf.index,
-                            piece.unit_id,
-                            piece.ware_id,
-                            piece.name,
+                            _csv_cell(piece.unit_id),
+                            _csv_cell(piece.ware_id),
+                            _csv_cell(piece.name),
                             piece.x_mm,
                             piece.y_mm,
                             piece.width_mm,
@@ -291,7 +318,14 @@ def render_packet(inputs: Inputs, plan: Plan, output: Path, *, replace: bool = F
         writer = csv.writer(handle)
         writer.writerow(["unit_id", "ware_id", "name", "reason"])
         for item in plan.unplaced:
-            writer.writerow([item.unit_id, item.ware_id, item.name, item.reason])
+            writer.writerow(
+                [
+                    _csv_cell(item.unit_id),
+                    _csv_cell(item.ware_id),
+                    _csv_cell(item.name),
+                    item.reason,
+                ]
+            )
     (output / "schedule.ics").write_text(_ics(inputs, plan), encoding="utf-8", newline="")
     (output / "index.html").write_text(_html(inputs, plan), encoding="utf-8")
     for load in plan.loads:

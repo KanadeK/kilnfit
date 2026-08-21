@@ -134,8 +134,9 @@ KilnFit uses deterministic bottom-left grid search. It respects shelf bounds,
 edge and per-piece clearance, rectangular exclusions, discrete post heights,
 total chamber height, firing programs, and declared incompatible groups. Loads
 are scheduled sequentially from the configured start time, and costs use
-`Decimal` arithmetic. The validator recomputes geometry, inventory, load groups,
-schedule times, and costs from the receipt.
+`Decimal` arithmetic. The receipt retains normalized ware specifications, and
+the validator recomputes geometry, inventory, load groups, deadline flags,
+schedule times, and costs from those specifications.
 
 This is a conservative heuristic, not a global packing optimum or a physical
 simulation. It does not understand handles, center of mass, glaze runs, thermal

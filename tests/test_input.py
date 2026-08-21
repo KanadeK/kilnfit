@@ -216,3 +216,21 @@ def test_load_inputs_requires_offset_timestamp_and_exact_csv_header(tmp_path: Pa
     wares_path.write_text("wrong,header\n1,2\n", encoding="utf-8")
     with pytest.raises(InputError, match="INVALID_CSV_HEADER"):
         load_inputs(kiln_path, wares_path)
+
+
+def test_load_inputs_rejects_numbers_that_cannot_be_scheduled(tmp_path: Path) -> None:
+    kiln_path, wares_path = write_valid_inputs(tmp_path)
+    document = json.loads(kiln_path.read_text(encoding="utf-8"))
+    document["programs"][0]["duration_hours"] = "1e999"
+    kiln_path.write_text(json.dumps(document), encoding="utf-8")
+
+    with pytest.raises(InputError, match="INVALID_NUMBER"):
+        load_inputs(kiln_path, wares_path)
+
+    kiln_path, wares_path = write_valid_inputs(tmp_path)
+    document = json.loads(kiln_path.read_text(encoding="utf-8"))
+    document["programs"][0]["duration_hours"] = "1000000000"
+    kiln_path.write_text(json.dumps(document), encoding="utf-8")
+
+    with pytest.raises(InputError, match="SCHEDULE_OUT_OF_RANGE"):
+        load_inputs(kiln_path, wares_path)
