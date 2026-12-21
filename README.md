@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/KanadeK/kilnfit/actions/workflows/ci.yml/badge.svg)](https://github.com/KanadeK/kilnfit/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/KanadeK/kilnfit)](https://github.com/KanadeK/kilnfit/releases)
-[![License: MIT](https://img.shields.io/badge/license-MIT-2f6f62.svg)](LICENSE)
+[![License: MITNC-1.0](https://img.shields.io/badge/License-MITNC--1.0-red.svg)](LICENSE)
 
 Turn a pottery studio's kiln profile and ware queue into conservative candidate
 loads, shelf maps, post choices, estimated energy costs, and a firing calendar.
@@ -151,4 +151,4 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for the focused development workflow and
 hardware control, chemistry inference, cloud accounts, or hidden network access
 are outside this project's safety boundary.
 
-KilnFit is available under the [MIT License](LICENSE).
+KilnFit is available under the [MITNC-1.0](LICENSE).

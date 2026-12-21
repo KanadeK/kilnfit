@@ -8,7 +8,7 @@ dynamic = ["version"]
 description = "Plan conservative pottery kiln loads, shelf maps, costs, and firing calendars."
 readme = "README.md"
 requires-python = ">=3.11"
-license = "MIT"
+license = { file = "LICENSE" }
 license-files = ["LICENSE"]
 authors = [
   { name = "KanadeK", email = "121669563+KanadeK@users.noreply.github.com" },
@@ -25,7 +25,6 @@ classifiers = [
   "Development Status :: 3 - Alpha",
   "Environment :: Console",
   "Intended Audience :: End Users/Desktop",
-  "License :: OSI Approved :: MIT License",
   "Operating System :: OS Independent",
   "Programming Language :: Python :: 3",
   "Programming Language :: Python :: 3.11",
